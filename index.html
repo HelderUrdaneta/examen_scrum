@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Examen Scrum - Certificación Ágil</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: linear-gradient(145deg, #f0f4f8 0%, #d9e2ec 100%);
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 2rem 1rem;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        /* tarjetas y paneles */
+        .card {
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.25);
+            padding: 1.8rem 2rem;
+            margin-bottom: 2rem;
+            transition: all 0.2s ease;
+        }
+        .login-card, .exam-header, .question-card, .result-card {
+            border-radius: 32px;
+        }
+        h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #0b3b5f, #1b7b6e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        .badge {
+            display: inline-block;
+            background: #1e5f6e;
+            color: white;
+            font-size: 0.7rem;
+            border-radius: 40px;
+            padding: 0.2rem 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .timer-box {
+            background: #0f2c3b;
+            color: #f9d56e;
+            font-weight: bold;
+            font-size: 2rem;
+            font-family: monospace;
+            padding: 0.5rem 1.2rem;
+            border-radius: 60px;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.4rem;
+        }
+        .timer-box span {
+            font-size: 1rem;
+            color: #ccddee;
+        }
+        .question-text {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: #1e2f3a;
+            margin-bottom: 1.5rem;
+            border-left: 6px solid #2c9c8e;
+            padding-left: 1rem;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+            margin: 1.5rem 0;
+        }
+        .option {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 60px;
+            padding: 0.7rem 1rem;
+            transition: all 0.15s;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .option:hover {
+            background: #eef2ff;
+            border-color: #5f9ea0;
+            transform: translateX(4px);
+        }
+        input[type="radio"] {
+            transform: scale(1.2);
+            accent-color: #1e7e6c;
+            margin-left: 0.5rem;
+        }
+        .option label {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #1e2a3a;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+        button {
+            background: #266b6b;
+            border: none;
+            color: white;
+            font-weight: bold;
+            padding: 0.8rem 1.8rem;
+            border-radius: 48px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        button:hover {
+            background: #1b524f;
+            transform: scale(0.98);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .btn-primary {
+            background: #1f7a6b;
+        }
+        .btn-secondary {
+            background: #4b6a7c;
+        }
+        .btn-danger {
+            background: #b3413b;
+        }
+        .progress {
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            color: #2c5a66;
+            font-weight: 500;
+        }
+        .feedback {
+            background: #f1f5f9;
+            border-radius: 24px;
+            padding: 0.9rem;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: #236b5e;
+        }
+        .result-card p {
+            font-size: 1.2rem;
+            margin: 0.7rem 0;
+        }
+        .score {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #0e5e5a, #41b3a2);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        hr {
+            margin: 1rem 0;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #2c5a5a;
+            margin-top: 2rem;
+        }
+        @media (max-width: 650px) {
+            .card { padding: 1.2rem; }
+            .question-text { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="appRoot">
+    <!-- Render dinámico con JS puro -->
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // BASE DE DATOS DE PREGUNTAS (60 preguntas)
+    // Enfasis en artefactos, eventos y roles.
+    // Tipos: true/false y multiple choice.
+    // --------------------------------------------------------------
+    const PREGUNTAS_BASE = [];
+
+    // Funcion auxiliar para agregar preguntas
+    function addTF(texto, esVerdadero, categoria = 'general') {
+        PREGUNTAS_BASE.push({
+            id: PREGUNTAS_BASE.length + 1,
+            texto: texto,
+            tipo: 'tf',
+            correcta: esVerdadero,
+            opciones: ['Verdadero', 'Falso'],
+            categoria
+        });
+    }
+    function addMC(texto, opciones, indiceCorrecto, categoria = 'general') {
+        PREGUNTAS_BASE.push({
+            id: PREGUNTAS_BASE.length + 1,
+            texto: texto,
+            tipo: 'mc',
+            opciones: opciones,
+            correcta: indiceCorrecto, // 0-based
+            categoria
+        });
+    }
+
+    // =================== 60 PREGUNTAS (ARTEFACTOS, EVENTOS, ROLES) ==========
+    // 1-10: Artefactos
+    addTF("El Product Backlog es una lista ordenada y emergente de todo lo necesario para mejorar el producto.", true, "Artefactos");
+    addTF("El Sprint Backlog es propiedad exclusiva del Product Owner y los Developers no pueden modificarlo durante el Sprint.", false, "Artefactos");
+    addTF("El Incremento debe ser un paso útil hacia el Objetivo del Producto y debe cumplir con la Definición de Terminado.", true, "Artefactos");
+    addTF("La Definición de Terminado (DoD) es un compromiso asociado al Incremento.", true, "Artefactos");
+    addTF("El Objetivo del Producto es un compromiso que pertenece al Sprint Backlog.", false, "Artefactos");
+    addMC("¿Cuál de los siguientes NO es un artefacto oficial de Scrum?", ["Product Backlog", "Sprint Backlog", "Incremento", "Matriz de riesgos"], 3, "Artefactos");
+    addMC("¿Qué compromiso está vinculado directamente al Product Backlog?", ["Definición de Terminado", "Objetivo del Sprint", "Objetivo del Producto", "Meta del Release"], 2, "Artefactos");
+    addTF("El refinamiento del Product Backlog es una actividad continua que consiste en agregar detalles, orden y estimaciones.", true, "Artefactos");
+    addTF("Si un elemento del Product Backlog NO cumple la Definición de Terminado, puede presentarse en la Sprint Review igualmente.", false, "Artefactos");
+    addMC("¿Quién es responsable de la gestión y priorización del Product Backlog?", ["El Scrum Master", "El Equipo de Desarrollo", "El Product Owner", "Los Stakeholders"], 2, "Artefactos");
+    // 11-20: Eventos Scrum
+    addTF("El Sprint Planning tiene un límite de tiempo máximo de 8 horas para un Sprint de un mes, y se reduce proporcionalmente.", true, "Eventos");
+    addTF("La Daily Scrum es una reunión diaria de 15 minutos exclusiva para los Developers, aunque Scrum Master y PO pueden participar si trabajan en el Sprint Backlog.", true, "Eventos");
+    addTF("El Sprint Review está diseñado para ser una reunión tipo presentación formal sin trabajo colaborativo.", false, "Eventos");
+    addTF("La Sprint Retrospective ocurre antes de la Sprint Review.", false, "Eventos");
+    addTF("Un Sprint puede cancelarse únicamente por el Product Owner si el Objetivo del Sprint queda obsoleto.", true, "Eventos");
+    addMC("¿Cuál es el propósito principal de la Sprint Retrospective?", ["Inspeccionar el incremento", "Planificar el próximo Sprint", "Mejorar la calidad y efectividad del equipo", "Demostrar el producto a stakeholders"], 2, "Eventos");
+    addMC("¿Cuál es la duración máxima recomendada para la Daily Scrum?", ["30 minutos", "15 minutos", "10 minutos", "5 minutos"], 1, "Eventos");
+    addMC("¿Cuál evento NO pertenece al marco Scrum?", ["Sprint Planning", "Daily Stand-up", "Backlog Grooming formal (como evento obligatorio)", "Sprint Review"], 2, "Eventos");
+    addTF("Durante el Sprint, la calidad del producto puede disminuir si el equipo tiene presión de tiempo.", false, "Eventos");
+    addTF("El Sprint es un contenedor de eventos que puede durar máximo un mes.", true, "Eventos");
+    // 21-30: Roles
+    addTF("El Scrum Master es un líder de servicio responsable de que Scrum se entienda y aplique.", true, "Roles");
+    addTF("El Product Owner puede delegar la gestión del Product Backlog, pero sigue siendo responsable.", true, "Roles");
+    addTF("Dentro del Scrum Team existen subequipos jerárquicos para mejorar la eficiencia.", false, "Roles");
+    addTF("Los Developers deben ser multifuncionales y autogestionados, sin que nadie externo les indique cómo convertir los PBIs en incrementos.", true, "Roles");
+    addTF("El Scrum Master tiene autoridad para cancelar un Sprint si hay impedimentos graves.", false, "Roles");
+    addMC("¿Cuál de las siguientes es una responsabilidad del Scrum Team ENTERO?", ["Definir el Objetivo del Producto", "Crear un Increment valioso cada Sprint", "Ordenar el Product Backlog", "Cancelar el Sprint"], 1, "Roles");
+    addMC("¿Quién debe asistir obligatoriamente a la Daily Scrum según la guía 2020?", ["Product Owner, Scrum Master y Developers", "Solo Developers", "Todo el Scrum Team más stakeholders", "Solo Scrum Master y Developers"], 1, "Roles");
+    addMC("El Scrum Team idealmente debe tener un tamaño:", ["Menos de 3 personas", "Entre 4 y 5", "10 o menos personas", "Más de 15 para mayor cobertura"], 2, "Roles");
+    addTF("El Product Owner es una sola persona, no un comité.", true, "Roles");
+    addTF("Corresponde al Scrum Master eliminar las barreras entre stakeholders y el Scrum Team.", true, "Roles");
+    // 31-40 Artefactos/Eventos mixtos
+    addTF("El Sprint Backlog contiene el Objetivo del Sprint, los elementos seleccionados del Product Backlog y un plan para entregar el Incremento.", true, "Artefactos");
+    addTF("La Definición de Terminado puede diferir entre múltiples Scrum Teams que trabajan en un mismo producto.", false, "Artefactos");
+    addMC("¿Qué artefacto proporciona transparencia sobre el trabajo planificado para el Sprint y se actualiza a diario?", ["Product Backlog", "Sprint Backlog", "Incremento", "Burndown chart"], 1, "Artefactos");
+    addMC("¿Qué evento sucede justo después del Sprint Review?", ["Daily Scrum", "Sprint Retrospective", "Sprint Planning", "Refinamiento"], 1, "Eventos");
+    addTF("El Product Owner puede influir en los Developers ayudándoles a entender el valor de los elementos, pero los Developers son responsables del dimensionamiento.", true, "Roles");
+    addTF("Scrum se basa en empirismo y pensamiento Lean, con pilares de transparencia, inspección y adaptación.", true, "general");
+    addMC("¿Qué palabra completa el pilar 'Sin transparencia, la inspección es _______ y derrochadora'?", ["productiva", "engañosa", "innecesaria", "útil"], 1, "general");
+    addTF("El Sprint Planning debe abordar tres temas: Por qué (Objetivo del Sprint), Qué (selección) y Cómo (plan de trabajo).", true, "Eventos");
+    addTF("Los valores de Scrum son: Compromiso, Foco, Franqueza, Respeto y Coraje.", true, "general");
+    addTF("El Scrum Master no debe involucrarse en la eliminación de impedimentos, solo el equipo debe resolverlos.", false, "Roles");
+    // 41-50 más profundidad
+    addMC("¿Quién puede solicitar cambios en el alcance del Sprint sin afectar el Objetivo del Sprint?", ["Solo el Product Owner", "Los Developers junto al Product Owner", "El Scrum Master", "Los stakeholders directamente"], 1, "Roles");
+    addTF("El Increment debe ser 'utilizable' y puede entregarse antes de que finalice el Sprint.", true, "Artefactos");
+    addMC("¿Cuál de estos NO es un valor de Scrum?", ["Compromiso", "Eficiencia", "Respeto", "Coraje"], 1, "general");
+    addTF("La Sprint Review tiene un límite máximo de 4 horas para un Sprint de un mes.", true, "Eventos");
+    addTF("La cancelación del Sprint es una práctica común para reorientar el trabajo ante cualquier cambio de prioridad menor.", false, "Eventos");
+    addMC("Según la Guía Scrum 2020, ¿quién define el plan detallado para realizar el trabajo dentro del Sprint Backlog?", ["Product Owner", "Scrum Master", "Los Developers", "Stakeholders clave"], 2, "Roles");
+    addTF("El Objetivo del Sprint se crea durante la Sprint Planning y proporciona coherencia y enfoque.", true, "Eventos");
+    addTF("La organización debe respetar las decisiones del Product Owner, visibles en el orden y contenido del Product Backlog.", true, "Roles");
+    addMC("¿Cuál de las siguientes opciones describe mejor la autogestión en Scrum?", ["El Scrum Master asigna tareas diarias", "El equipo decide internamente quién hace qué, cuándo y cómo", "El Product Owner define cómo se ejecuta cada tarea", "Los stakeholders priorizan las tareas diarias"], 1, "Roles");
+    addTF("Un producto puede ser un servicio, producto físico o abstracto, con límite claro y usuarios definidos.", true, "general");
+    // 51-60 completando 60
+    addMC("¿Qué evento formal usa el Scrum Team para inspeccionar el progreso hacia el Objetivo del Sprint y adaptar el Sprint Backlog?", ["Sprint Review", "Daily Scrum", "Sprint Retrospective", "Sprint Planning"], 1, "Eventos");
+    addTF("El refinamiento del Backlog no debe consumir más del 5-10% de la capacidad del Sprint.", true, "Eventos");
+    addTF("La transparencia permite que la inspección sea confiable, y la inspección sin adaptación se considera inútil.", true, "general");
+    addMC("¿Cuál de los siguientes NO es un pilar empírico de Scrum?", ["Transparencia", "Inspección", "Adaptación", "Planificación predictiva"], 3, "general");
+    addTF("El Scrum Team es responsable de todas las actividades relacionadas al producto, incluyendo colaboración con stakeholders y operación.", true, "Roles");
+    addTF("La Sprint Retrospective tiene como límite máximo 3 horas para un Sprint de un mes, y menos para Sprints más cortos.", true, "Eventos");
+    addMC("¿En qué evento se negocia y ajusta el Product Backlog con base en el feedback de los interesados?", ["Sprint Planning", "Daily Scrum", "Sprint Review", "Sprint Retrospective"], 2, "Eventos");
+    addTF("Los Developers siempre deben adherirse a la Definición de Terminado, si hay múltiples equipos deben compartir la misma DoD.", true, "Artefactos");
+    addTF("Scrum es un marco de trabajo incompleto intencionalmente, dejando espacio para técnicas específicas.", true, "general");
+    addMC("¿Cuál de estos enunciados refleja el propósito del Objetivo del Producto?", ["Describe el trabajo del Sprint actual", "Es un compromiso a largo plazo del Scrum Team que guía la planificación", "Define las tareas diarias del equipo", "Reemplaza al Product Backlog"], 1, "Artefactos");
+    
+    // verificar que tengamos exactamente 60 (si hay alguna diferencia por error mínimo, ajustar)
+    while(PREGUNTAS_BASE.length < 60) {
+        addTF("Pregunta de relleno: Scrum promueve la entrega de valor mediante iteraciones.", true, "general");
+    }
+    if(PREGUNTAS_BASE.length > 60) PREGUNTAS_BASE.length = 60;
+    
+    // --------------------------------------------------------------
+    // Estado de la app
+    let estado = {
+        fase: 'login',   // login, examen, resultado
+        nombre: '',
+        preguntasExamen: [],   // arreglo de objetos { pregunta, respuestaSeleccionada (indice o boolean tf) }
+        respuestasUsuario: [],
+        tiempoRestante: 600,   // 10 minutos en segundos
+        timerInterval: null,
+        examenTerminado: false
+    };
+    
+    // Elemento raíz
+    const root = document.getElementById('appRoot');
+    
+    // Funciones auxiliares
+    function formatearTiempo(seg) {
+        let mins = Math.floor(seg / 60);
+        let secs = seg % 60;
+        return `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+    }
+    
+    // Seleccionar 20 preguntas aleatorias sin repeticion
+    function obtenerPreguntasAleatorias(cantidad = 20) {
+        const shuffled = [...PREGUNTAS_BASE];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled.slice(0, cantidad);
+    }
+    
+    // Iniciar examen (con nombre)
+    function iniciarExamen(nombreAlumno) {
+        if (!nombreAlumno || nombreAlumno.trim() === "") {
+            alert("Por favor ingresa tu nombre para comenzar.");
+            return false;
+        }
+        const preguntasRand = obtenerPreguntasAleatorias(20);
+        estado.nombre = nombreAlumno.trim();
+        estado.preguntasExamen = preguntasRand.map(p => ({
+            ...p,
+            respuestaUsuario: null   // para tf: guarda true/false, para mc: indice seleccionado
+        }));
+        estado.respuestasUsuario = new Array(20).fill(null);
+        estado.tiempoRestante = 600;
+        estado.fase = 'examen';
+        estado.examenTerminado = false;
+        if (estado.timerInterval) clearInterval(estado.timerInterval);
+        estado.timerInterval = setInterval(() => {
+            if (estado.fase === 'examen' && estado.tiempoRestante > 0 && !estado.examenTerminado) {
+                estado.tiempoRestante--;
+                if (estado.tiempoRestante <= 0) {
+                    // tiempo agotado
+                    clearInterval(estado.timerInterval);
+                    estado.examenTerminado = true;
+                    terminarExamenPorTiempo();
+                }
+                render();
+            } else if (estado.tiempoRestante <= 0) {
+                clearInterval(estado.timerInterval);
+            }
+        }, 1000);
+        render();
+        return true;
+    }
+    
+    function terminarExamenPorTiempo() {
+        if (estado.fase !== 'examen') return;
+        estado.examenTerminado = true;
+        calcularCalificacion();
+        estado.fase = 'resultado';
+        if (estado.timerInterval) clearInterval(estado.timerInterval);
+        render();
+    }
+    
+    function calcularCalificacion() {
+        let aciertos = 0;
+        estado.preguntasExamen.forEach((preg, idx) => {
+            const userResp = preg.respuestaUsuario;
+            if (userResp === undefined || userResp === null) return;
+            if (preg.tipo === 'tf') {
+                if (userResp === preg.correcta) aciertos++;
+            } else if (preg.tipo === 'mc') {
+                if (userResp === preg.correcta) aciertos++;
+            }
+        });
+        estado.nota = aciertos;
+        estado.totalPreg = estado.preguntasExamen.length;
+        return aciertos;
+    }
+    
+    function guardarRespuesta(idxPregunta, valor) {
+        if (estado.examenTerminado) return;
+        estado.preguntasExamen[idxPregunta].respuestaUsuario = valor;
+        render();
+    }
+    
+    function enviarExamen() {
+        if (estado.examenTerminado) return;
+        clearInterval(estado.timerInterval);
+        estado.examenTerminado = true;
+        calcularCalificacion();
+        estado.fase = 'resultado';
+        render();
+    }
+    
+    // Renderizado principal
+    function render() {
+        if (estado.fase === 'login') {
+            root.innerHTML = `
+                <div class="card login-card" style="max-width:550px; margin: 0 auto;">
+                    <div style="text-align:center;">
+                        <h1>📋 Examen Scrum Profesional</h1>
+                        <p class="badge">60 preguntas base · 20 aleatorias · 10 minutos</p>
+                        <p style="margin-top:1rem;">Evalúa tus conocimientos en <strong>Artefactos, Eventos y Roles</strong> según la Guía Scrum.</p>
+                    </div>
+                    <hr>
+                    <label style="font-weight:bold;">👤 Nombre completo del alumno:</label>
+                    <input type="text" id="nombreAlumno" placeholder="Ej: Ana López" style="width:100%; padding:12px; margin: 12px 0; border-radius: 60px; border:1px solid #ccc; font-size:1rem;">
+                    <button id="btnComenzar" class="btn-primary" style="width:100%;">▶ Comenzar examen</button>
+                    <footer style="margin-top:2rem;">* Cada examen genera preguntas diferentes al azar. Tiempo máximo 10 minutos.</footer>
+                </div>
+            `;
+            document.getElementById('btnComenzar')?.addEventListener('click', () => {
+                const inputName = document.getElementById('nombreAlumno');
+                const nombre = inputName?.value || "";
+                iniciarExamen(nombre);
+            });
+            return;
+        }
+        
+        if (estado.fase === 'examen') {
+            const preguntas = estado.preguntasExamen;
+            let html = `
+                <div class="exam-header card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap:wrap;">
+                    <div><h2>📘 Examen Scrum</h2><p>Alumno: <strong>${escapeHtml(estado.nombre)}</strong></p></div>
+                    <div class="timer-box"><span>⏱️</span> ${formatearTiempo(estado.tiempoRestante)}</div>
+                </div>
+                <div class="progress">Preguntas respondidas: ${preguntas.filter(p => p.respuestaUsuario !== null).length} / ${preguntas.length}</div>
+            `;
+            preguntas.forEach((preg, idx) => {
+                const userVal = preg.respuestaUsuario;
+                html += `<div class="card question-card" data-idx="${idx}">
+                            <div class="question-text">${idx+1}. ${escapeHtml(preg.texto)}</div>
+                            <div class="options">`;
+                if (preg.tipo === 'tf') {
+                    const opciones = ['Verdadero', 'Falso'];
+                    opciones.forEach((opt, optIdx) => {
+                        const boolVal = (optIdx === 0);
+                        const checked = (userVal !== null && userVal === boolVal);
+                        html += `<div class="option" data-idx="${idx}" data-val="${boolVal}">
+                                    <input type="radio" name="q${idx}" value="${boolVal}" id="q${idx}_${optIdx}" ${checked ? 'checked' : ''}>
+                                    <label for="q${idx}_${optIdx}">${opt}</label>
+                                </div>`;
+                    });
+                } else {
+                    preg.opciones.forEach((opt, optIdx) => {
+                        const checked = (userVal !== null && userVal === optIdx);
+                        html += `<div class="option" data-idx="${idx}" data-val="${optIdx}">
+                                    <input type="radio" name="q${idx}" value="${optIdx}" id="q${idx}_opt${optIdx}" ${checked ? 'checked' : ''}>
+                                    <label for="q${idx}_opt${optIdx}">${escapeHtml(opt)}</label>
+                                </div>`;
+                    });
+                }
+                html += `</div></div>`;
+            });
+            html += `<div class="btn-group">
+                        <button id="btnEnviar" class="btn-primary">✅ Finalizar examen</button>
+                    </div>`;
+            root.innerHTML = html;
+            // Eventos para los radio buttons
+            document.querySelectorAll('.option').forEach(optDiv => {
+                const idx = parseInt(optDiv.dataset.idx);
+                const rawVal = optDiv.dataset.val;
+                const radio = optDiv.querySelector('input[type="radio"]');
+                if (radio) {
+                    radio.addEventListener('change', (e) => {
+                        e.stopPropagation();
+                        let finalVal;
+                        const pregunta = preguntas[idx];
+                        if (pregunta.tipo === 'tf') {
+                            finalVal = (rawVal === 'true');
+                        } else {
+                            finalVal = parseInt(rawVal);
+                        }
+                        guardarRespuesta(idx, finalVal);
+                    });
+                }
+            });
+            document.getElementById('btnEnviar')?.addEventListener('click', () => enviarExamen());
+        } 
+        else if (estado.fase === 'resultado') {
+            const aciertos = estado.nota !== undefined ? estado.nota : calcularCalificacion();
+            const porcentaje = Math.round((aciertos / estado.totalPreg) * 100);
+            let mensaje = porcentaje >= 70 ? '🎉 ¡Aprobado! Excelente comprensión de Scrum.' : '📚 Puedes mejorar, revisa la Guía Scrum nuevamente.';
+            let html = `
+                <div class="card result-card" style="text-align:center;">
+                    <h1>📊 Resultado del examen</h1>
+                    <p><strong>${escapeHtml(estado.nombre)}</strong></p>
+                    <div class="score">${aciertos} / ${estado.totalPreg}</div>
+                    <p>Porcentaje: ${porcentaje}%</p>
+                    <p>${mensaje}</p>
+                    <hr>
+                    <h3>📌 Resumen rápido</h3>
+                    <p>✅ Preguntas acertadas: ${aciertos} &nbsp;&nbsp;❌ Errores: ${estado.totalPreg - aciertos}</p>
+                    <button id="btnReiniciar" class="btn-secondary">🔄 Nuevo intento (cambiará preguntas)</button>
+                </div>
+            `;
+            root.innerHTML = html;
+            document.getElementById('btnReiniciar')?.addEventListener('click', () => {
+                if (estado.timerInterval) clearInterval(estado.timerInterval);
+                estado.fase = 'login';
+                estado.preguntasExamen = [];
+                estado.respuestasUsuario = [];
+                estado.examenTerminado = false;
+                render();
+            });
+        }
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+    
+    // iniciar
+    render();
+</script>
+</body>
+</html>
